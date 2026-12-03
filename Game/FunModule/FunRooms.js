@@ -12,6 +12,8 @@ class FunRoom {
         this.stopMusic = true;
         this.restartMusic = true;
 
+        this.beatStyle = -1;
+
         this.objects = [];
     }
 
@@ -118,6 +120,10 @@ class FunRoomViewer{
 
   
         var oldRoom = this.getRoom(this.xSlotPrev, this.ySlotPrev);  
+
+     
+
+        
         var currentMusic = SoundPlayer.getMusic();
         var currentMusicTimestamp = 0;
 
@@ -137,8 +143,17 @@ class FunRoomViewer{
             }
         }
 
+        // IF THERE IS A VALID NEW ROOM
         var newRoom = this.getRoom(this.xSlot, this.ySlot);
         if(!newRoom) return;
+
+
+        // ROOM BEAT
+        if(newRoom.beatStyle != -1){
+            manager.beatStyleIndex = newRoom.beatStyle;
+        }
+
+        // CHANGING ROOM MUSIC
         if(newRoom.ambientMusic == -1) return;
 
         SoundPlayer.playMusic(newRoom.ambientMusic);
@@ -147,6 +162,8 @@ class FunRoomViewer{
         if(!newRoom.restartMusic){
             SoundPlayer.setTimestamp(newRoom.ambientMusic, newRoom.ambientMusicTimestamp);
         }
+
+        
     }
 
     checkBorderTap(){

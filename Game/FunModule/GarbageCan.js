@@ -18,6 +18,7 @@ class GarbageCan extends GameObject{
         this.frontSprite.setOrigin(0.5, 1);
 
         this.clickCooldown = new Alarm(30, 30);
+        
 
         this.content = 1;
     }

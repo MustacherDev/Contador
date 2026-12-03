@@ -234,7 +234,18 @@ class CalendarCountdownClock extends BaseObject{
         this.textCounter = new TextInstance("", this.x, this.y, "rgb(255,255,255)");
         this.textCounter.setAlignBaseline("center", "middle");
         this.textCounter.setFont("Fixedsys", 100);
+
+        this.timeSet = false;
     }
+
+    setRemainingTime(remainingTime){
+        this.remainingTime = remainingTime;
+
+        if(this.timeSet) return;
+        this.timeSet = true;
+        this.updateReveal();
+    }
+
 
     startBirthday(){
         this.counting = false;
@@ -250,7 +261,7 @@ class CalendarCountdownClock extends BaseObject{
         
         // CREATE REVEAL THRESHOLDS
         for (let i = 0; i < this.revealMessage.length; i++) {
-            this.revealThresholds.push(15 * (1 - i / this.revealMessage.length));
+            this.revealThresholds.push(8 * (1- i / this.revealMessage.length));
             this.revealOrder.push(i);
         }
 
@@ -268,9 +279,20 @@ class CalendarCountdownClock extends BaseObject{
         var totalHours = this.remainingTime.hours + this.remainingTime.days * 24;
         var len = this.revealThresholds.length;
 
+        // console.log(this.remainingTime);
+
+        // console.log("TOTAL HOURS LEFT " + totalHours);
+
+        this.revealIndex = 0;
+
+        console.log(this.revealIndex, len, totalHours, this.revealThresholds[this.revealIndex] * 24);
         while (this.revealIndex < len && totalHours <= this.revealThresholds[this.revealIndex] * 24) {
             this.revealIndex++;
         }
+
+        console.log(this.revealThresholds);
+        console.log(totalHours/24);
+        console.log(this.revealIndex)
     }
 
     update(dt){
@@ -375,16 +397,38 @@ class CalendarDaysLeft extends BaseObject{
         this.textUntilBday = new TextInstance("ATÉ O ANIVERSÁRIO", this.x, this.y, "rgb(255,255,255)");
         this.textUntilBday.setAlignBaseline("center", "middle");
         this.textUntilBday.setFont("Fixedsys", 40);
+
+        this.fadeAlarm = new Alarm(500);
+        this.alphaState = new StateFlow(2, 100);
+    }
+
+    setRemainingTime(remainingTime){
+        this.remainingTime = remainingTime;
+        // this.remainingTime.days = remainingTime.days;
+        // this.remainingTime.hours = remainingTime.hours;
+        // this.remainingTime.minutes = remainingTime.minutes;
+        // this.remainingTime.seconds = remainingTime.seconds;
     }
 
     update(dt){
         if(!this.visible) return;
+
+        this.fadeAlarm.update(dt*this.progress);
+        this.alphaState.update(dt);
+
+        if(this.fadeAlarm.finished){
+            this.alphaState.hide();
+            this.fadeAlarm.stop();
+        }
 
         var yDisplace = tweenInOut(1-this.progress)*400;
         var daysLeftY = yDisplace;
 
         this.textDaysLeft.setPosition(this.x, this.y + daysLeftY);
         this.textUntilBday.setPosition(this.x, this.y + daysLeftY + 60);
+
+        this.textDaysLeft.setAlpha(this.alphaState.progress);
+        this.textUntilBday.setAlpha(this.alphaState.progress);
 
         this.textDaysLeft.setText(`${this.remainingTime.days} DIAS`);
     }
@@ -397,6 +441,37 @@ class CalendarDaysLeft extends BaseObject{
 }
 
 
+class CalendarSplashMessage extends BaseObject{
+    constructor(x, y){
+        super(x, y);
+        this.progress = 0;
+
+        this.text = new TextInstance("", this.x, this.y, "rgb(255,255,0)");
+        this.text.setAlignBaseline("center", "middle");
+        this.text.setFont("Fixedsys", 40);
+        this.text.setRotation(Math.PI/6);
+
+        this.alarm = new Alarm(200);
+        this.alarm.loop = true;
+    }
+
+    update(dt){
+        if(!this.visible) return;
+
+        this.alarm.update(dt);
+
+        var scl = (1  - 0.15*tweenInOut(zigzag(this.alarm.percentage())));
+
+        this.text.setAlpha(tweenIn(this.progress));
+        this.text.setScale(scl);
+        this.text.setPosition(this.x, this.y);
+    }
+
+    draw(ctx){
+        if(!this.visible) return;
+        this.text.draw(ctx);
+    }
+}
 
 
 
@@ -415,11 +490,11 @@ class CalendarDashboard extends BaseObject {
 
         this.specialPeriods = [
             {name: "Easter", start:{day:22, month:3}, duration:34},
-            {name: "April Fools", start:{day:1, month:4}, duration:2},
-            {name: "Halloween", start:{day:20, month:10}, duration:15},
-            {name: "Christmas", start:{day:22, month:12}, duration:5},
-            {name: "New Year", start:{day:31, month:12}, duration:2},
-            {name: "Children Day", start:{day:11, month:10}, duration:3}
+            {name: "April Fools", date:{day:1, month:4},start:{day:1, month:4}, duration:2},
+            {name: "Halloween", date:{day:31, month:10}, start:{day:20, month:10}, duration:15},
+            {name: "Christmas", date:{day:25, month:12}, start:{day:22, month:12}, duration:5},
+            {name: "New Year", date:{day:31, month:12}, start:{day:31, month:12}, duration:2},
+            {name: "Children Day", date:{day:12, month:10}, start:{day:11, month:10}, duration:3}
         ];
 
         this.specialPeriod = CalendarUtils.getSpecialPeriod(this.specialPeriods);
@@ -473,23 +548,25 @@ class CalendarDashboard extends BaseObject {
         this.objects = [];
         this.hud = {
             counter: new CalendarCountdownClock(this.x, this.y),
-            daysLeft: new CalendarDaysLeft(this.x, this.y + 180),
+            daysLeft: new CalendarDaysLeft(this.x, this.y + 250),
             dayMessage: new CalendarDayMessage(this.x, this.y),
-            clock: new CalendarClock(this.x -canvasWidth/2, this.y -canvasHeight/2),
-            introClock: new CalendarIntroClock(this.x, this.y)
+            clock: new CalendarClock(this.x -canvasWidth/2 + 20, this.y -canvasHeight/2),
+            introClock: new CalendarIntroClock(this.x, this.y),
+            splashMessage: new CalendarSplashMessage(this.x + canvasWidth/2 -200, this.y - canvasHeight/2 + 200)
         };
 
         this.objects.push(...Object.values(this.hud));
 
         this.hud.dayMessage.setMessage(this.getMessageOfTheDay().text);
         this.hud.dayMessage.setSubMessage(this.getMessageOfTheDay().subtext ?? "");
+        this.hud.splashMessage.text.setText(this.specialPeriod ?? "");
         
         // HIDES 
         if(this.isCountdownMode()){
             this.hud.dayMessage.visible = false;
             this.hud.clock.visible = false;
             this.hud.daysLeft.visible = false;
-            this.hud.counter.setRevealMessage("POLINÉSIA ALEMÃ");
+            this.hud.counter.setRevealMessage("ESTÁ CHEGANDO");
         } else {
             this.hud.counter.visible = false;
         }
@@ -546,8 +623,8 @@ class CalendarDashboard extends BaseObject {
         }
 
         // UPDATING CALENDAR SUBOBJECTS
-        this.hud.daysLeft.remainingTime = remaining;
-        this.hud.counter.remainingTime = remaining;
+        this.hud.daysLeft.setRemainingTime(remaining);
+        this.hud.counter.setRemainingTime(remaining);
 
         for(var obj of this.objects){
             obj.progress = this.stateMachine.getProgress(2);

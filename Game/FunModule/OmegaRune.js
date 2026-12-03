@@ -144,7 +144,7 @@ class OmegaBox extends OmegaObject{
         ctx.lineWidth = lineWid;
         var wid = lineWid*2 + this.wid;
         var hei = lineWid*2 + this.hei;
-        ctx.strokeStyle = "rgb(0, 0, 0)";
+        ctx.fillStyle = "rgb(0, 0, 0)";
         ctx.fillRect(this.x -wid*this.originX, this.y - hei*this.originY, wid, hei);
         ctx.strokeStyle = "rgb(43, 255, 0)";
         ctx.strokeRect(this.x -wid*this.originX, this.y - hei*this.originY, wid, hei);

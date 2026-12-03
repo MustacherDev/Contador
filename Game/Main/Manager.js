@@ -53,10 +53,11 @@ class GameManager{
             new BeatPattern(8, 64, [2, 4, 36]),
             new BeatPattern(8, 64, [16, 40, 44, 48]),
             new BeatPattern(8, 64, [23]),
-        ]
+        ];
         var noBeat = [];
+        var simpleClockBeat = [new BeatPattern(8, 16, [0])];
 
-        this.beatStyles = [noBeat, clockBeat, complexBeat];
+        this.beatStyles = [noBeat, clockBeat, complexBeat, simpleClockBeat];
         this.beatStyleIndex = 1;
 
         
@@ -131,6 +132,7 @@ class GameManager{
             throw new Error("TRYING TO OVERRIDE ROOM");
         }
         var room = new FunRoom(xSlot, ySlot);
+        room.beatStyle = 1;
         this.rooms.push(room);
         this.roomsMap.set(this.roomViewer.getSlotKey(xSlot, ySlot), room);
         return room;
@@ -211,6 +213,9 @@ class GameManager{
                 room = this.createRoom(1, 0);
                 this.plantForest = new PlantInstance(room.getX() + mdx, room.getY() + mdy*2, Math.PI);
                 room.addObject(this.plantForest);
+                room.ambientMusic = SND.MUSICWALTZSLOW;
+                room.beatStyle = 3;
+                room.stopMusic = false;
                 break;
             case 4:
                 // CIRCUS SETUP
